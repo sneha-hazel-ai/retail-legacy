@@ -26,7 +26,7 @@ public abstract class BaseDAO<T> {
     public T findById(Object id) throws SQLException {
         String sql = QueryBuilder.select()
                 .from(metadata.getFullTableName())
-                .where("[" + metadata.getPrimaryKeyColumn().getColumnName() + "] = ?", id)
+                .where("\"" + metadata.getPrimaryKeyColumn().getColumnName() + "\" = ?", id)
                 .build();
 
         Connection conn = null;
@@ -74,7 +74,7 @@ public abstract class BaseDAO<T> {
     public List<T> findAllActive() throws SQLException {
         String sql = QueryBuilder.select()
                 .from(metadata.getFullTableName())
-                .where("[IsActive] = ?", true)
+                .where("\"IsActive\" = ?", true)
                 .build();
 
         Connection conn = null;
@@ -97,7 +97,7 @@ public abstract class BaseDAO<T> {
     public List<T> findByColumn(String column, Object value) throws SQLException {
         String sql = QueryBuilder.select()
                 .from(metadata.getFullTableName())
-                .where("[" + column + "] = ?", value)
+                .where("\"" + column + "\" = ?", value)
                 .build();
 
         Connection conn = null;
@@ -121,7 +121,7 @@ public abstract class BaseDAO<T> {
         String sql = QueryBuilder.select()
                 .top(1)
                 .from(metadata.getFullTableName())
-                .where("[" + column + "] = ?", value)
+                .where("\"" + column + "\" = ?", value)
                 .build();
 
         Connection conn = null;
@@ -204,7 +204,7 @@ public abstract class BaseDAO<T> {
                 columns.append(", ");
                 values.append(", ");
             }
-            columns.append("[").append(col.getColumnName()).append("]");
+            columns.append("\"").append(col.getColumnName()).append("\"");
             values.append("?");
             params.add(value);
         }
@@ -218,7 +218,10 @@ public abstract class BaseDAO<T> {
 
         try {
             conn = TransactionManager.getConnectionForOperation();
-            stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+            String[] generatedColumns = metadata.getPrimaryKeyColumn() != null && metadata.getPrimaryKeyColumn().isAutoIncrement()
+                    ? new String[]{metadata.getPrimaryKeyColumn().getColumnName()}
+                    : new String[0];
+            stmt = conn.prepareStatement(sql, generatedColumns.length > 0 ? generatedColumns : new String[0]);
 
             for (int i = 0; i < params.size(); i++) {
                 setParameter(stmt, i + 1, params.get(i));
@@ -261,7 +264,7 @@ public abstract class BaseDAO<T> {
             if (i > 0) {
                 setClause.append(", ");
             }
-            setClause.append("[").append(col.getColumnName()).append("] = ?");
+            setClause.append("\"").append(col.getColumnName()).append("\" = ?");
             params.add(value);
         }
 
@@ -270,7 +273,7 @@ public abstract class BaseDAO<T> {
 
         String sql = "UPDATE " + metadata.getFullTableName() +
                 " SET " + setClause +
-                " WHERE [" + pkColumn.getColumnName() + "] = ?";
+                " WHERE \"" + pkColumn.getColumnName() + "\" = ?";
 
         Connection conn = null;
         PreparedStatement stmt = null;
@@ -311,7 +314,7 @@ public abstract class BaseDAO<T> {
 
     public int delete(Object id) throws SQLException {
         String sql = "DELETE FROM " + metadata.getFullTableName() +
-                " WHERE [" + metadata.getPrimaryKeyColumn().getColumnName() + "] = ?";
+                " WHERE \"" + metadata.getPrimaryKeyColumn().getColumnName() + "\" = ?";
 
         Connection conn = null;
         PreparedStatement stmt = null;
@@ -335,8 +338,8 @@ public abstract class BaseDAO<T> {
 
     public int softDelete(Object id) throws SQLException {
         String sql = "UPDATE " + metadata.getFullTableName() +
-                " SET [IsActive] = 0, [ModifiedDate] = GETDATE()" +
-                " WHERE [" + metadata.getPrimaryKeyColumn().getColumnName() + "] = ?";
+                " SET \"IsActive\" = 0, \"ModifiedDate\" = NOW()" +
+                " WHERE \"" + metadata.getPrimaryKeyColumn().getColumnName() + "\" = ?";
 
         Connection conn = null;
         PreparedStatement stmt = null;
@@ -373,7 +376,7 @@ public abstract class BaseDAO<T> {
 
     public int countByColumn(String column, Object value) throws SQLException {
         String sql = "SELECT COUNT(*) FROM " + metadata.getFullTableName() +
-                " WHERE [" + column + "] = ?";
+                " WHERE \"" + column + "\" = ?";
 
         Connection conn = null;
         PreparedStatement stmt = null;
@@ -394,7 +397,7 @@ public abstract class BaseDAO<T> {
 
     public boolean exists(Object id) throws SQLException {
         String sql = "SELECT CASE WHEN EXISTS (SELECT 1 FROM " + metadata.getFullTableName() +
-                " WHERE [" + metadata.getPrimaryKeyColumn().getColumnName() + "] = ?) THEN 1 ELSE 0 END";
+                " WHERE \"" + metadata.getPrimaryKeyColumn().getColumnName() + "\" = ?) THEN 1 ELSE 0 END";
 
         Connection conn = null;
         PreparedStatement stmt = null;
@@ -427,7 +430,7 @@ public abstract class BaseDAO<T> {
                 columns.append(", ");
                 values.append(", ");
             }
-            columns.append("[").append(insertableColumns.get(i).getColumnName()).append("]");
+            columns.append("\"").append(insertableColumns.get(i).getColumnName()).append("\"");
             values.append("?");
         }
 
@@ -469,7 +472,7 @@ public abstract class BaseDAO<T> {
         }
 
         String sql = "DELETE FROM " + metadata.getFullTableName() +
-                " WHERE [" + metadata.getPrimaryKeyColumn().getColumnName() + "] IN (" + placeholders + ")";
+                " WHERE \"" + metadata.getPrimaryKeyColumn().getColumnName() + "\" IN (" + placeholders + ")";
 
         Connection conn = null;
         PreparedStatement stmt = null;

@@ -67,28 +67,28 @@ public class EmployeeDAO extends BaseDAO<Employee> {
     }
 
     public int terminate(int employeeId) throws SQLException {
-        String sql = "UPDATE [dbo].[tbl_Employee] SET IsActive = 0, TerminationDate = GETDATE(), " +
-                "ModifiedDate = GETDATE() WHERE EmployeeID = ?";
+        String sql = "UPDATE \"public\".\"tbl_Employee\" SET \"IsActive\" = false, \"TerminationDate\" = NOW(), " +
+                "\"ModifiedDate\" = NOW() WHERE \"EmployeeID\" = ?";
         return executeUpdate(sql, employeeId);
     }
 
     public List<Map<String, Object>> getEmployeeSalesPerformance(int storeId, java.util.Date startDate, java.util.Date endDate) throws SQLException {
-        String sql = "SELECT e.EmployeeID, e.FirstName + ' ' + e.LastName AS EmployeeName, " +
-                "COUNT(t.TransactionID) AS TransactionCount, " +
-                "SUM(t.GrandTotal) AS TotalSales, " +
-                "AVG(t.GrandTotal) AS AvgTransaction " +
-                "FROM [dbo].[tbl_Employee] e " +
-                "LEFT JOIN [dbo].[tbl_Transaction] t ON e.EmployeeID = t.EmployeeID " +
-                "AND t.TransactionDate BETWEEN ? AND ? AND t.Status = 1 " +
-                "WHERE e.StoreID = ? AND e.IsActive = 1 " +
-                "GROUP BY e.EmployeeID, e.FirstName, e.LastName " +
-                "ORDER BY TotalSales DESC";
+        String sql = "SELECT e.\"EmployeeID\", e.\"FirstName\" || ' ' || e.\"LastName\" AS \"EmployeeName\", " +
+                "COUNT(t.\"TransactionID\") AS \"TransactionCount\", " +
+                "SUM(t.\"GrandTotal\") AS \"TotalSales\", " +
+                "AVG(t.\"GrandTotal\") AS \"AvgTransaction\" " +
+                "FROM \"public\".\"tbl_Employee\" e " +
+                "LEFT JOIN \"public\".\"tbl_Transaction\" t ON e.\"EmployeeID\" = t.\"EmployeeID\" " +
+                "AND t.\"TransactionDate\" BETWEEN ? AND ? AND t.\"Status\" = 1 " +
+                "WHERE e.\"StoreID\" = ? AND e.\"IsActive\" = true " +
+                "GROUP BY e.\"EmployeeID\", e.\"FirstName\", e.\"LastName\" " +
+                "ORDER BY \"TotalSales\" DESC";
         return executeQuery(sql, startDate, endDate, storeId);
     }
 
     public String generateEmployeeNumber() throws SQLException {
-        String sql = "SELECT 'E' + RIGHT('00000' + CAST(ISNULL(MAX(CAST(SUBSTRING(EmployeeNumber, 2, 5) AS INT)), 0) + 1 AS VARCHAR), 5) " +
-                "FROM [dbo].[tbl_Employee]";
+        String sql = "SELECT 'E' || LPAD(CAST(COALESCE(MAX(CAST(SUBSTRING(\"EmployeeNumber\", 2, 5) AS INT)), 0) + 1 AS TEXT), 5, '0') " +
+                "FROM \"public\".\"tbl_Employee\"";
         return executeScalar(sql, String.class);
     }
 }

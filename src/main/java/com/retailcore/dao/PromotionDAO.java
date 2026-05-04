@@ -32,9 +32,9 @@ public class PromotionDAO extends BaseDAO<Promotion> {
     }
 
     public List<Promotion> findActivePromotions() throws SQLException {
-        String sql = "SELECT * FROM [dbo].[tbl_Promotion] WHERE IsActive = 1 " +
-                "AND StartDate <= GETDATE() AND EndDate >= GETDATE() " +
-                "ORDER BY StartDate ASC";
+        String sql = "SELECT * FROM \"public\".\"tbl_Promotion\" WHERE \"IsActive\" = true " +
+                "AND \"StartDate\" <= NOW() AND \"EndDate\" >= NOW() " +
+                "ORDER BY \"StartDate\" ASC";
         Connection conn = null;
         PreparedStatement stmt = null;
         ResultSet rs = null;
@@ -67,9 +67,9 @@ public class PromotionDAO extends BaseDAO<Promotion> {
     }
 
     public List<Promotion> findByStore(int storeId) throws SQLException {
-        String sql = "SELECT * FROM [dbo].[tbl_Promotion] WHERE IsActive = 1 " +
-                "AND (ApplicableStoreID IS NULL OR ApplicableStoreID = ?) " +
-                "AND StartDate <= GETDATE() AND EndDate >= GETDATE()";
+        String sql = "SELECT * FROM \"public\".\"tbl_Promotion\" WHERE \"IsActive\" = true " +
+                "AND (\"ApplicableStoreID\" IS NULL OR \"ApplicableStoreID\" = ?) " +
+                "AND \"StartDate\" <= NOW() AND \"EndDate\" >= NOW()";
         Connection conn = null;
         PreparedStatement stmt = null;
         ResultSet rs = null;
@@ -87,18 +87,18 @@ public class PromotionDAO extends BaseDAO<Promotion> {
     }
 
     public int incrementUsage(int promotionId) throws SQLException {
-        String sql = "UPDATE [dbo].[tbl_Promotion] SET UsageCount = UsageCount + 1, " +
-                "ModifiedDate = GETDATE() WHERE PromotionID = ?";
+        String sql = "UPDATE \"public\".\"tbl_Promotion\" SET \"UsageCount\" = \"UsageCount\" + 1, " +
+                "\"ModifiedDate\" = NOW() WHERE \"PromotionID\" = ?";
         return executeUpdate(sql, promotionId);
     }
 
     public boolean isPromotionValid(int promotionId, int customerId) throws SQLException {
         String sql = "SELECT CASE WHEN EXISTS (" +
-                "SELECT 1 FROM [dbo].[tbl_Promotion] p WHERE p.PromotionID = ? AND p.IsActive = 1 " +
-                "AND p.StartDate <= GETDATE() AND p.EndDate >= GETDATE() " +
-                "AND (p.UsageLimit IS NULL OR p.UsageCount < p.UsageLimit) " +
-                "AND (p.RequiresLoyaltyTier IS NULL OR EXISTS (" +
-                "SELECT 1 FROM [dbo].[tbl_Customer] c WHERE c.CustomerID = ? AND c.LoyaltyTier >= p.RequiresLoyaltyTier))" +
+                "SELECT 1 FROM \"public\".\"tbl_Promotion\" p WHERE p.\"PromotionID\" = ? AND p.\"IsActive\" = true " +
+                "AND p.\"StartDate\" <= NOW() AND p.\"EndDate\" >= NOW() " +
+                "AND (p.\"UsageLimit\" IS NULL OR p.\"UsageCount\" < p.\"UsageLimit\") " +
+                "AND (p.\"RequiresLoyaltyTier\" IS NULL OR EXISTS (" +
+                "SELECT 1 FROM \"public\".\"tbl_Customer\" c WHERE c.\"CustomerID\" = ? AND c.\"LoyaltyTier\" >= p.\"RequiresLoyaltyTier\"))" +
                 ") THEN 1 ELSE 0 END";
         return executeScalar(sql, Boolean.class, promotionId, customerId);
     }

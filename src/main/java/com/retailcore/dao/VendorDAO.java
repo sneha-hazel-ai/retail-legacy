@@ -37,19 +37,19 @@ public class VendorDAO extends BaseDAO<Vendor> {
     }
 
     public List<Map<String, Object>> getVendorOrderSummary() throws SQLException {
-        String sql = "SELECT v.VendorID, v.VendorName, v.VendorCode, " +
-                "COUNT(po.PurchaseOrderID) AS OrderCount, " +
-                "ISNULL(SUM(po.TotalAmount), 0) AS TotalOrdered " +
-                "FROM [dbo].[tbl_Vendor] v " +
-                "LEFT JOIN [dbo].[tbl_PurchaseOrder] po ON v.VendorID = po.VendorID " +
-                "WHERE v.IsActive = 1 " +
-                "GROUP BY v.VendorID, v.VendorName, v.VendorCode " +
-                "ORDER BY TotalOrdered DESC";
+        String sql = "SELECT v.\"VendorID\", v.\"VendorName\", v.\"VendorCode\", " +
+                "COUNT(po.\"PurchaseOrderID\") AS \"OrderCount\", " +
+                "COALESCE(SUM(po.\"TotalAmount\"), 0) AS \"TotalOrdered\" " +
+                "FROM \"public\".\"tbl_Vendor\" v " +
+                "LEFT JOIN \"public\".\"tbl_PurchaseOrder\" po ON v.\"VendorID\" = po.\"VendorID\" " +
+                "WHERE v.\"IsActive\" = true " +
+                "GROUP BY v.\"VendorID\", v.\"VendorName\", v.\"VendorCode\" " +
+                "ORDER BY \"TotalOrdered\" DESC";
         return executeQuery(sql);
     }
 
     public int getProductCount(int vendorId) throws SQLException {
-        String sql = "SELECT COUNT(*) FROM [dbo].[tbl_Product] WHERE VendorID = ? AND Status = 1";
+        String sql = "SELECT COUNT(*) FROM \"public\".\"tbl_Product\" WHERE \"VendorID\" = ? AND \"Status\" = 1";
         return executeScalar(sql, Integer.class, vendorId);
     }
 }

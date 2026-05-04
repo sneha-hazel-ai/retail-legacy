@@ -33,8 +33,8 @@ public class DatabaseConfig {
 
         loadProperties();
 
-        String url = properties.getProperty("db.url", "jdbc:sqlserver://localhost:1433;databaseName=RetailCoreDB");
-        String username = properties.getProperty("db.username", "sa");
+        String url = properties.getProperty("db.url", "jdbc:postgresql://localhost:5432/retailcoredb");
+        String username = properties.getProperty("db.username", "postgres");
         String password = properties.getProperty("db.password", "");
         int initialPoolSize = Integer.parseInt(properties.getProperty("db.pool.initial", "5"));
         int maxPoolSize = Integer.parseInt(properties.getProperty("db.pool.max", "20"));

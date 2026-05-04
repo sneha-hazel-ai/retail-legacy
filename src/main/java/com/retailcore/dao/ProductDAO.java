@@ -68,8 +68,8 @@ public class ProductDAO extends BaseDAO<Product> {
     }
 
     public List<Product> findOnSale() throws SQLException {
-        String sql = "SELECT * FROM [dbo].[tbl_Product] WHERE SalePrice IS NOT NULL " +
-                "AND SaleStartDate <= GETDATE() AND SaleEndDate >= GETDATE() AND Status = 1";
+        String sql = "SELECT * FROM \"public\".\"tbl_Product\" WHERE \"SalePrice\" IS NOT NULL " +
+                "AND \"SaleStartDate\" <= NOW() AND \"SaleEndDate\" >= NOW() AND \"Status\" = 1";
         Connection conn = null;
         PreparedStatement stmt = null;
         ResultSet rs = null;
@@ -86,10 +86,10 @@ public class ProductDAO extends BaseDAO<Product> {
     }
 
     public List<Product> findLowStock(int storeId) throws SQLException {
-        String sql = "SELECT p.* FROM [dbo].[tbl_Product] p " +
-                "INNER JOIN [dbo].[tbl_Inventory] i ON p.ProductID = i.ProductID " +
-                "WHERE i.StoreID = ? AND i.QuantityOnHand <= p.ReorderPoint AND p.Status = 1 " +
-                "ORDER BY i.QuantityOnHand ASC";
+        String sql = "SELECT p.* FROM \"public\".\"tbl_Product\" p " +
+                "INNER JOIN \"public\".\"tbl_Inventory\" i ON p.\"ProductID\" = i.\"ProductID\" " +
+                "WHERE i.\"StoreID\" = ? AND i.\"QuantityOnHand\" <= p.\"ReorderPoint\" AND p.\"Status\" = 1 " +
+                "ORDER BY i.\"QuantityOnHand\" ASC";
         Connection conn = null;
         PreparedStatement stmt = null;
         ResultSet rs = null;
@@ -116,10 +116,10 @@ public class ProductDAO extends BaseDAO<Product> {
     }
 
     public int updatePrice(int productId, BigDecimal newPrice, int employeeId) throws SQLException {
-        String insertHistory = "INSERT INTO [dbo].[tbl_PriceHistory] " +
-                "(ProductID, OldRetailPrice, NewRetailPrice, ChangedByEmployeeID, EffectiveDate) " +
-                "SELECT ProductID, RetailPrice, ?, ?, GETDATE() FROM [dbo].[tbl_Product] WHERE ProductID = ?";
-        String updateProduct = "UPDATE [dbo].[tbl_Product] SET RetailPrice = ?, ModifiedDate = GETDATE() WHERE ProductID = ?";
+        String insertHistory = "INSERT INTO \"public\".\"tbl_PriceHistory\" " +
+                "(\"ProductID\", \"OldRetailPrice\", \"NewRetailPrice\", \"ChangedByEmployeeID\", \"EffectiveDate\") " +
+                "SELECT \"ProductID\", \"RetailPrice\", ?, ?, NOW() FROM \"public\".\"tbl_Product\" WHERE \"ProductID\" = ?";
+        String updateProduct = "UPDATE \"public\".\"tbl_Product\" SET \"RetailPrice\" = ?, \"ModifiedDate\" = NOW() WHERE \"ProductID\" = ?";
 
         Connection conn = null;
         PreparedStatement stmtHistory = null;
@@ -152,26 +152,26 @@ public class ProductDAO extends BaseDAO<Product> {
     }
 
     public List<Product> findTopSelling(int storeId, int limit) throws SQLException {
-        String sql = "SELECT TOP (?) p.* FROM [dbo].[tbl_Product] p " +
-                "INNER JOIN [dbo].[tbl_TransactionItem] ti ON p.ProductID = ti.ProductID " +
-                "INNER JOIN [dbo].[tbl_Transaction] t ON ti.TransactionID = t.TransactionID " +
-                "WHERE t.StoreID = ? AND t.Status = 1 AND ti.IsVoided = 0 " +
-                "GROUP BY p.ProductID, p.SKU, p.UPC, p.ProductName, p.ShortDescription, " +
-                "p.LongDescription, p.CategoryID, p.VendorID, p.Brand, p.ModelNumber, " +
-                "p.UnitCost, p.RetailPrice, p.SalePrice, p.SaleStartDate, p.SaleEndDate, " +
-                "p.Weight, p.WeightUnit, p.Length, p.Width, p.Height, p.DimensionUnit, " +
-                "p.Color, p.Size, p.Material, p.IsTaxable, p.IsDiscountable, p.IsReturnable, " +
-                "p.ReturnWindowDays, p.MinStockLevel, p.MaxStockLevel, p.ReorderPoint, " +
-                "p.ReorderQuantity, p.Status, p.ImagePath, p.CreatedDate, p.ModifiedDate " +
-                "ORDER BY SUM(ti.Quantity) DESC";
+        String sql = "SELECT p.* FROM \"public\".\"tbl_Product\" p " +
+                "INNER JOIN \"public\".\"tbl_TransactionItem\" ti ON p.\"ProductID\" = ti.\"ProductID\" " +
+                "INNER JOIN \"public\".\"tbl_Transaction\" t ON ti.\"TransactionID\" = t.\"TransactionID\" " +
+                "WHERE t.\"StoreID\" = ? AND t.\"Status\" = 1 AND ti.\"IsVoided\" = false " +
+                "GROUP BY p.\"ProductID\", p.\"SKU\", p.\"UPC\", p.\"ProductName\", p.\"ShortDescription\", " +
+                "p.\"LongDescription\", p.\"CategoryID\", p.\"VendorID\", p.\"Brand\", p.\"ModelNumber\", " +
+                "p.\"UnitCost\", p.\"RetailPrice\", p.\"SalePrice\", p.\"SaleStartDate\", p.\"SaleEndDate\", " +
+                "p.\"Weight\", p.\"WeightUnit\", p.\"Length\", p.\"Width\", p.\"Height\", p.\"DimensionUnit\", " +
+                "p.\"Color\", p.\"Size\", p.\"Material\", p.\"IsTaxable\", p.\"IsDiscountable\", p.\"IsReturnable\", " +
+                "p.\"ReturnWindowDays\", p.\"MinStockLevel\", p.\"MaxStockLevel\", p.\"ReorderPoint\", " +
+                "p.\"ReorderQuantity\", p.\"Status\", p.\"ImagePath\", p.\"CreatedDate\", p.\"ModifiedDate\" " +
+                "ORDER BY SUM(ti.\"Quantity\") DESC LIMIT ?";
         Connection conn = null;
         PreparedStatement stmt = null;
         ResultSet rs = null;
         try {
             conn = TransactionManager.getConnectionForOperation();
             stmt = conn.prepareStatement(sql);
-            setParameter(stmt, 1, limit);
-            setParameter(stmt, 2, storeId);
+            setParameter(stmt, 1, storeId);
+            setParameter(stmt, 2, limit);
             rs = stmt.executeQuery();
             return ResultMapper.mapRows(rs, Product.class);
         } finally {
@@ -182,12 +182,12 @@ public class ProductDAO extends BaseDAO<Product> {
     }
 
     public BigDecimal getAverageMargin(int categoryId) throws SQLException {
-        String sql = "SELECT AVG(RetailPrice - UnitCost) FROM [dbo].[tbl_Product] WHERE CategoryID = ? AND Status = 1";
+        String sql = "SELECT AVG(\"RetailPrice\" - \"UnitCost\") FROM \"public\".\"tbl_Product\" WHERE \"CategoryID\" = ? AND \"Status\" = 1";
         return executeScalar(sql, BigDecimal.class, categoryId);
     }
 
     public int countActiveByCategory(int categoryId) throws SQLException {
-        String sql = "SELECT COUNT(*) FROM [dbo].[tbl_Product] WHERE CategoryID = ? AND Status = 1";
+        String sql = "SELECT COUNT(*) FROM \"public\".\"tbl_Product\" WHERE \"CategoryID\" = ? AND \"Status\" = 1";
         return executeScalar(sql, Integer.class, categoryId);
     }
 }

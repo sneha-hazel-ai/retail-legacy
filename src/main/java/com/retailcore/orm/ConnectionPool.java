@@ -49,9 +49,9 @@ public class ConnectionPool {
         this.usedConnections = new ArrayBlockingQueue<>(maxSize);
 
         try {
-            Class.forName("com.microsoft.sqlserver.jdbc.SQLServerDriver");
+            Class.forName("org.postgresql.Driver");
         } catch (ClassNotFoundException e) {
-            throw new SQLException("SQL Server JDBC driver not found", e);
+            throw new SQLException("PostgreSQL JDBC driver not found", e);
         }
 
         for (int i = 0; i < initialSize; i++) {
