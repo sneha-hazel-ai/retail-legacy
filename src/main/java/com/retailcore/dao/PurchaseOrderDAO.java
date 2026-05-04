@@ -74,12 +74,12 @@ public class PurchaseOrderDAO extends BaseDAO<PurchaseOrder> {
             TransactionManager.begin();
             conn = TransactionManager.getConnectionForOperation();
 
-            String poSql = "INSERT INTO [dbo].[tbl_PurchaseOrder] " +
-                    "(PONumber, VendorID, StoreID, OrderedByEmployeeID, OrderDate, " +
-                    "ExpectedDeliveryDate, SubTotal, ShippingCost, TaxAmount, TotalAmount, Status, Notes) " +
+            String poSql = "INSERT INTO \"public\".\"tbl_PurchaseOrder\" " +
+                    "(\"PONumber\", \"VendorID\", \"StoreID\", \"OrderedByEmployeeID\", \"OrderDate\", " +
+                    "\"ExpectedDeliveryDate\", \"SubTotal\", \"ShippingCost\", \"TaxAmount\", \"TotalAmount\", \"Status\", \"Notes\") " +
                     "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
-            stmtPO = conn.prepareStatement(poSql, Statement.RETURN_GENERATED_KEYS);
+            stmtPO = conn.prepareStatement(poSql, new String[]{"PurchaseOrderID"});
             setParameter(stmtPO, 1, po.getPoNumber());
             setParameter(stmtPO, 2, po.getVendorId());
             setParameter(stmtPO, 3, po.getStoreId());
@@ -102,8 +102,8 @@ public class PurchaseOrderDAO extends BaseDAO<PurchaseOrder> {
             }
             rs.close();
 
-            String itemSql = "INSERT INTO [dbo].[tbl_PurchaseOrderItem] " +
-                    "(PurchaseOrderID, ProductID, QuantityOrdered, UnitCost, LineTotal, Status) " +
+            String itemSql = "INSERT INTO \"public\".\"tbl_PurchaseOrderItem\" " +
+                    "(\"PurchaseOrderID\", \"ProductID\", \"QuantityOrdered\", \"UnitCost\", \"LineTotal\", \"Status\") " +
                     "VALUES (?, ?, ?, ?, ?, ?)";
 
             stmtItem = conn.prepareStatement(itemSql);
@@ -132,8 +132,8 @@ public class PurchaseOrderDAO extends BaseDAO<PurchaseOrder> {
     }
 
     public int approvePurchaseOrder(int poId, int approverEmployeeId) throws SQLException {
-        String sql = "UPDATE [dbo].[tbl_PurchaseOrder] SET Status = 2, ApprovedByEmployeeID = ?, " +
-                "ModifiedDate = GETDATE() WHERE PurchaseOrderID = ? AND Status = 1";
+        String sql = "UPDATE \"public\".\"tbl_PurchaseOrder\" SET \"Status\" = 2, \"ApprovedByEmployeeID\" = ?, " +
+                "\"ModifiedDate\" = NOW() WHERE \"PurchaseOrderID\" = ? AND \"Status\" = 1";
         return executeUpdate(sql, approverEmployeeId, poId);
     }
 
@@ -141,12 +141,12 @@ public class PurchaseOrderDAO extends BaseDAO<PurchaseOrder> {
         try {
             TransactionManager.begin();
 
-            String updateItems = "UPDATE [dbo].[tbl_PurchaseOrderItem] SET QuantityReceived = QuantityOrdered, " +
-                    "Status = 3, ModifiedDate = GETDATE() WHERE PurchaseOrderID = ?";
+            String updateItems = "UPDATE \"public\".\"tbl_PurchaseOrderItem\" SET \"QuantityReceived\" = \"QuantityOrdered\", " +
+                    "\"Status\" = 3, \"ModifiedDate\" = NOW() WHERE \"PurchaseOrderID\" = ?";
             executeUpdate(updateItems, poId);
 
-            String updatePO = "UPDATE [dbo].[tbl_PurchaseOrder] SET Status = 4, ActualDeliveryDate = GETDATE(), " +
-                    "ModifiedDate = GETDATE() WHERE PurchaseOrderID = ?";
+            String updatePO = "UPDATE \"public\".\"tbl_PurchaseOrder\" SET \"Status\" = 4, \"ActualDeliveryDate\" = NOW(), " +
+                    "\"ModifiedDate\" = NOW() WHERE \"PurchaseOrderID\" = ?";
             int result = executeUpdate(updatePO, poId);
 
             TransactionManager.commit();
@@ -158,10 +158,10 @@ public class PurchaseOrderDAO extends BaseDAO<PurchaseOrder> {
     }
 
     public String generatePONumber(int storeId) throws SQLException {
-        String sql = "SELECT 'PO-' + RIGHT('000' + CAST(? AS VARCHAR), 3) + '-' + " +
-                "FORMAT(GETDATE(), 'yyyyMMdd') + '-' + " +
-                "RIGHT('000' + CAST(ISNULL(MAX(CAST(RIGHT(PONumber, 3) AS INT)), 0) + 1 AS VARCHAR), 3) " +
-                "FROM [dbo].[tbl_PurchaseOrder] WHERE StoreID = ? AND CAST(OrderDate AS DATE) = CAST(GETDATE() AS DATE)";
+        String sql = "SELECT 'PO-' || LPAD(CAST(? AS TEXT), 3, '0') || '-' || " +
+                "TO_CHAR(NOW(), 'YYYYMMDD') || '-' || " +
+                "LPAD(CAST(COALESCE(MAX(CAST(RIGHT(\"PONumber\", 3) AS INT)), 0) + 1 AS TEXT), 3, '0') " +
+                "FROM \"public\".\"tbl_PurchaseOrder\" WHERE \"StoreID\" = ? AND CAST(\"OrderDate\" AS DATE) = CAST(NOW() AS DATE)";
         return executeScalar(sql, String.class, storeId, storeId);
     }
 }
